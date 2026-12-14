@@ -1,0 +1,26 @@
+# Render blueprint for the API. NOT YET DEPLOYED OR VALIDATED: check Render's current
+# blueprint schema and free-tier terms (free databases and web services have limits and
+# may expire or sleep) before relying on this file.
+services:
+  - type: web
+    name: traffic-analyzer-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # No --proxy-headers / --forwarded-allow-ips on purpose: trusting X-Forwarded-For from
+    # any source would let clients spoof their IP and dodge the per-IP rate limiter.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: TA_DATABASE_URL
+        fromDatabase:
+          name: traffic-analyzer-db
+          property: connectionString
+      - key: TA_COOKIE_SECURE
+        value: "true"
+      - key: TA_ENABLE_DOCS
+        value: "false"
+
+databases:
+  - name: traffic-analyzer-db
+    plan: free
